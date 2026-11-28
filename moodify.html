@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Moodify – Your Mood, Your Music</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07040d;--ink:#f5f0ff;--mut:#a79bc4;--p:#8b5cf6;--n:#d946ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Sora,system-ui,sans-serif;overflow-x:hidden}
+.bgglow{position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 50% at 20% 0%,#4c1d9566,transparent),radial-gradient(50% 40% at 90% 30%,#d946ef33,transparent),#07040d}
+.glass{background:rgba(255,255,255,.05);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);border-radius:1.25rem}
+.grad{background:linear-gradient(90deg,#a78bfa,#e879f9,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{background:linear-gradient(90deg,#7c3aed,#d946ef);border-radius:999px;padding:.8rem 1.6rem;font-weight:600;box-shadow:0 0 30px #a855f766;transition:.25s}
+.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 45px #d946efaa}
+.cover{display:grid;place-items:center;border-radius:.9rem;aspect-ratio:1;font-size:1.6rem;flex:none;box-shadow:0 6px 20px #0006}
+.card{transition:.3s;cursor:pointer}.card:hover{transform:translateY(-6px);box-shadow:0 0 35px var(--g,#a855f7)}
+.on{outline:2px solid var(--g);box-shadow:0 0 40px var(--g)}
+.fade{animation:fade .5s ease both}@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.orb{position:absolute;border-radius:50%;display:grid;place-items:center;cursor:pointer;animation:fl 7s ease-in-out infinite;transition:.3s;filter:blur(.3px)}
+.orb:hover{transform:scale(1.25)}
+@keyframes fl{0%,100%{translate:0 0}50%{translate:12px -22px}}
+.ring{position:absolute;inset:50%;border:1px dashed #ffffff22;border-radius:50%;translate:-50% -50%;animation:sp 60s linear infinite}
+@keyframes sp{to{rotate:360deg}}
+.eq span{display:inline-block;width:3px;background:#e879f9;margin:0 1px;animation:eq .8s infinite ease-in-out}
+.eq span:nth-child(2){animation-delay:.2s}.eq span:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:16px}}
+input,select{background:#ffffff0f;border:1px solid #ffffff22;border-radius:999px;padding:.6rem 1rem;color:var(--ink);outline:none;max-width:100%}
+select option{background:#1a1030}
+</style>
+</head>
+<body>
+<div class="bgglow"></div>
+<div id="root"></div>
+<script>
+const {useState,useEffect,useRef}=React;
+const html=htm.bind(React.createElement);
+const M=[
+['happy','😊',['#facc15','#f97316'],'Sunshine & good vibes',['Happy|Pharrell Williams','Good as Hell|Lizzo','Walking on Sunshine|Katrina & The Waves','Uptown Funk|Mark Ronson ft. Bruno Mars'],['Feel Good Friday','Sunny Side Up'],'Paddington 2','Dance in your kitchen'],
+['sad','😢',['#3b82f6','#1e3a8a'],'Let it rain, let it out',['Someone Like You|Adele','Fix You|Coldplay','Skinny Love|Bon Iver','Hurt|Johnny Cash'],['Rainy Window','Tears & Tea'],'Inside Out','Write it out in a journal'],
+['romantic','💕',['#fb7185','#be185d'],'Candlelight & heartbeats',['Perfect|Ed Sheeran',"Can't Help Falling in Love|Elvis Presley",'All of Me|John Legend','Thinking Out Loud|Ed Sheeran'],['Love Notes','Slow Dance'],'Before Sunrise','Plan a candlelit dinner'],
+['relaxed','🌿',['#2dd4bf','#0f766e'],'Slow breaths, soft sounds',['Weightless|Marconi Union','Banana Pancakes|Jack Johnson','Sunset Lover|Petit Biscuit','Better Together|Jack Johnson'],['Calm Waters','Sunday Slow'],'Spirited Away','Take a slow evening walk'],
+['energetic','⚡',['#f59e0b','#dc2626'],'Turn it up, go go go',['Stronger|Kanye West','Eye of the Tiger|Survivor',"Can't Hold Us|Macklemore & Ryan Lewis",'Titanium|David Guetta ft. Sia'],['Power Hour','Beast Mode'],'Mad Max: Fury Road','Go for a run'],
+['lonely','🌙',['#6366f1','#312e81'],'Quiet nights, big feelings',['Mad World|Gary Jules','Everybody Hurts|R.E.M.','Creep|Radiohead','Hallelujah|Jeff Buckley'],['Midnight Solitude','Empty Rooms'],'Her','Call an old friend'],
+['angry','🔥',['#ef4444','#7f1d1d'],'Let the fire out',['Break Stuff|Limp Bizkit','Killing in the Name|Rage Against the Machine','Given Up|Linkin Park','Smells Like Teen Spirit|Nirvana'],['Rage Room','Loud & Done'],'John Wick','Hit the gym or a punching bag'],
+['nostalgic','📼',['#d946ef','#7e22ce'],'Memory lane, rewound',['Yesterday|The Beatles','Dreams|Fleetwood Mac','Take On Me|a-ha',"Don't Stop Believin'|Journey"],['Throwback Tape','Golden Years'],'Back to the Future','Flip through old photos']
+].map(([id,e,c,d,s,p,mv,a])=>({id,e,c,d,p,mv,a,n:id[0].toUpperCase()+id.slice(1),s:s.map((x,i)=>{const[t,ar]=x.split('|');return{t,ar,m:id,i,k:x}})}));
+const ALL=M.flatMap(m=>m.s);
+const byId=id=>M.find(m=>m.id===id);
+function useLS(k,d){const[v,s]=useState(()=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):d}catch(e){return d}});
+useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},[v]);return[v,s]}
+const Cover=({m,i=0,size=56,emoji})=>html`<div className="cover" style=${{width:size,background:`linear-gradient(${45+i*50}deg,${m.c[0]},${m.c[1]})`}}>${emoji||m.e}</div>`;
+
+function App(){
+const[view,setView]=useState('home');
+const[mood,setMood]=useState(null);
+const[now,setNow]=useState(null);
+const[playing,setPlaying]=useState(false);
+const[prog,setProg]=useState(0);
+const[favs,setFavs]=useLS('mf',[]);
+const[pls,setPls]=useLS('mp',{});
+const[hist,setHist]=useLS('mh',[]);
+const[q,setQ]=useState('');
+useEffect(()=>{if(!playing)return;const t=setInterval(()=>setProg(p=>p>=100?0:p+.5),300);return()=>clearInterval(t)},[playing]);
+const go=v=>{setView(v);window.scrollTo({top:0,behavior:'smooth'})};
+const pick=(id,log=true)=>{setMood(id);setQ('');if(log)setHist(h=>[{m:id,t:Date.now()},...h].slice(0,200));
+setView('home');setTimeout(()=>document.getElementById('results')?.scrollIntoView({behavior:'smooth'}),80)};
+const play=s=>{if(now&&now.k===s.k)setPlaying(!playing);else{setNow(s);setPlaying(true);setProg(0)}};
+const fav=k=>setFavs(f=>f.includes(k)?f.filter(x=>x!==k):[...f,k]);
+const surprise=()=>pick(M[Math.floor(Math.random()*M.length)].id);
+const mObj=byId(mood);
+const sr=q.trim()?ALL.filter(s=>(s.t+' '+s.ar).toLowerCase().includes(q.toLowerCase())):null;
+
+const Song=({s})=>{const m=byId(s.m);const act=now&&now.k===s.k&&playing;
+return html`<div className="glass flex items-center gap-3 p-3 fade">
+<${Cover} m=${m} i=${s.i}/>
+<div className="min-w-0 flex-1"><div className="font-semibold truncate">${s.t}</div><div className="text-sm truncate" style=${{color:'var(--mut)'}}>${s.ar} · ${m.n}</div></div>
+${Object.keys(pls).length>0&&html`<select aria-label="Add to playlist" className="hidden sm:block text-xs" value="" onChange=${e=>{const n=e.target.value;if(n)setPls(p=>({...p,[n]:[...new Set([...p[n],s.k])]}))}}><option value="">+ Playlist</option>${Object.keys(pls).map(n=>html`<option key=${n} value=${n}>${n}</option>`)}</select>`}
+<button aria-label="Favorite" onClick=${()=>fav(s.k)} className="text-xl hover:scale-125 transition">${favs.includes(s.k)?'💜':'🤍'}</button>
+<button aria-label="Play" onClick=${()=>play(s)} className="btn !p-0 w-10 h-10 grid place-items-center flex-none">${act?'❚❚':'▶'}</button></div>`};
+
+const saveMoodPl=(name,m)=>setPls(p=>({...p,[name]:[...new Set([...(p[name]||[]),...m.s.map(s=>s.k)])]}));
+const today=new Date().toDateString();
+const checked=hist.find(h=>new Date(h.t).toDateString()===today);
+const counts=M.map(m=>({m,n:hist.filter(h=>h.m===m.id).length}));
+const max=Math.max(1,...counts.map(c=>c.n));
+const [pn,setPn]=useState('');
+
+return html`<div>
+<header className="fixed top-0 inset-x-0 z-40 glass !rounded-none !border-x-0 !border-t-0" style=${{paddingTop:'env(safe-area-inset-top,0px)'}}>
+<div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+<button onClick=${()=>go('home')} className="text-xl font-extrabold grad">🎧 Moodify</button>
+<nav className="flex gap-1 sm:gap-2 text-xs sm:text-sm overflow-x-auto">
+${[['home','Discover'],['universe','Universe'],['library','Library'],['dash','Dashboard']].map(([v,l])=>html`<button key=${v} onClick=${()=>go(v)} className=${'px-3 py-2 rounded-full whitespace-nowrap transition '+(view===v?'bg-white/15':'hover:bg-white/10')}>${l}</button>`)}
+<button onClick=${surprise} className="px-3 py-2 rounded-full bg-fuchsia-600/40 hover:bg-fuchsia-600/70 whitespace-nowrap">🎲 Surprise</button>
+</nav></div></header>
+
+<main className="max-w-6xl mx-auto px-4 pt-24 pb-40">
+${view==='home'&&html`<div>
+<section className="text-center py-12 sm:py-20 fade">
+<p className="tracking-[.3em] text-xs sm:text-sm mb-4" style=${{color:'var(--mut)'}}>YOUR MOOD, YOUR MUSIC</p>
+<h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold leading-tight">Every Mood Deserves<br/><span className="grad">Its Own Soundtrack</span></h1>
+<p className="mt-5 max-w-xl mx-auto" style=${{color:'var(--mut)'}}>Songs, playlists, movies and activities, tuned to exactly how you feel right now.</p>
+<button className="btn mt-8" onClick=${()=>document.getElementById('moods').scrollIntoView({behavior:'smooth'})}>Discover Your Mood ✨</button>
+</section>
+<section id="moods"><h2 className="text-2xl font-bold mb-5">How are you feeling?</h2>
+<div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+${M.map(m=>html`<button key=${m.id} onClick=${()=>pick(m.id)} style=${{'--g':m.c[0]}} className=${'glass card p-5 text-left '+(mood===m.id?'on':'')}>
+<div className="text-4xl mb-3">${m.e}</div><div className="font-bold">${m.n}</div><div className="text-xs mt-1" style=${{color:'var(--mut)'}}>${m.d}</div></button>`)}
+</div></section>
+<section id="results" className="mt-14">
+<div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+<h2 className="text-2xl font-bold">${sr?'Search results':mObj?`${mObj.e} ${mObj.n} picks`:'Pick a mood or search'}</h2>
+<input value=${q} onChange=${e=>setQ(e.target.value)} placeholder="🔍 Search songs or artists" className="w-full sm:w-72"/></div>
+${sr&&html`<div className="grid gap-3 md:grid-cols-2">${sr.length?sr.map(s=>html`<${Song} key=${s.k} s=${s}/>`):html`<p style=${{color:'var(--mut)'}}>No songs found.</p>`}</div>`}
+${!sr&&mObj&&html`<div className="fade">
+<div className="grid gap-3 md:grid-cols-2">${mObj.s.map(s=>html`<${Song} key=${s.k} s=${s}/>`)}</div>
+<h3 className="text-lg font-bold mt-8 mb-3">Matching playlists</h3>
+<div className="grid gap-3 sm:grid-cols-2">${mObj.p.map((p,i)=>html`<div key=${p} className="glass p-4 flex items-center gap-4"><${Cover} m=${mObj} i=${i+2} size=${64} emoji="♫"/>
+<div className="flex-1"><div className="font-semibold">${p}</div><div className="text-xs" style=${{color:'var(--mut)'}}>${mObj.s.length} songs</div></div>
+<button onClick=${()=>play(mObj.s[i])} className="btn !py-2 !px-4 text-sm">Play</button>
+<button onClick=${()=>saveMoodPl(p,mObj)} className="glass !rounded-full px-3 py-2 text-sm hover:bg-white/15">Save</button></div>`)}</div>
+<div className="grid gap-3 sm:grid-cols-2 mt-6">
+<div className="glass p-5"><div className="text-xs mb-1" style=${{color:'var(--mut)'}}>🎬 WATCH</div><div className="font-semibold">${mObj.mv}</div></div>
+<div className="glass p-5"><div className="text-xs mb-1" style=${{color:'var(--mut)'}}>🌟 TRY</div><div className="font-semibold">${mObj.a}</div></div></div></div>`}
+</section></div>`}
+
+${view==='universe'&&html`<section className="fade"><h2 className="text-3xl font-extrabold grad mb-2">Mood Universe</h2>
+<p className="mb-4" style=${{color:'var(--mut)'}}>Drift through the cosmos. Tap an orb to dive into that mood.</p>
+<div className="glass relative overflow-hidden h-[60vh] sm:h-[70vh]">
+<div className="ring" style=${{width:'40%',aspectRatio:1}}></div><div className="ring" style=${{width:'75%',aspectRatio:1,animationDirection:'reverse'}}></div>
+<div className="absolute inset-0 grid place-items-center pointer-events-none text-5xl opacity-70">🎧</div>
+${M.map((m,i)=>{const a=i/M.length*Math.PI*2,r=i%2?38:22,sz=70+(i%3)*18;return html`<button key=${m.id} onClick=${()=>pick(m.id)} aria-label=${m.n} className="orb" style=${{width:sz,height:sz,left:`calc(${50+r*Math.cos(a)*1.3}% - ${sz/2}px)`,top:`calc(${50+r*Math.sin(a)*1.1}% - ${sz/2}px)`,background:`radial-gradient(circle at 30% 30%,${m.c[0]},${m.c[1]})`,boxShadow:`0 0 40px ${m.c[0]}99`,animationDelay:i*.7+'s'}}><span className="text-center text-xs font-bold"><span className="block text-2xl">${m.e}</span>${m.n}</span></button>`})}
+</div></section>`}
+
+${view==='library'&&html`<section className="fade space-y-8">
+<div><h2 className="text-2xl font-bold mb-4">💜 Favorites</h2>
+<div className="grid gap-3 md:grid-cols-2">${favs.length?favs.map(k=>ALL.find(s=>s.k===k)).filter(Boolean).map(s=>html`<${Song} key=${s.k} s=${s}/>`):html`<p style=${{color:'var(--mut)'}}>Tap the heart on any song to save it here.</p>`}</div></div>
+<div><h2 className="text-2xl font-bold mb-4">Your playlists</h2>
+<div className="flex gap-2 mb-5"><input value=${pn} onChange=${e=>setPn(e.target.value)} placeholder="New playlist name" className="flex-1"/>
+<button className="btn !py-2" onClick=${()=>{const n=pn.trim();if(n&&!pls[n]){setPls(p=>({...p,[n]:[]}));setPn('')}}}>Create</button></div>
+${Object.keys(pls).length===0&&html`<p style=${{color:'var(--mut)'}}>No playlists yet. Create one, or save a matching playlist from a mood.</p>`}
+${Object.entries(pls).map(([n,ks])=>html`<div key=${n} className="mb-6"><div className="flex justify-between items-center mb-2"><h3 className="font-bold">${n} <span className="text-xs" style=${{color:'var(--mut)'}}>· ${ks.length} songs</span></h3>
+<button onClick=${()=>setPls(p=>{const c={...p};delete c[n];return c})} className="text-sm text-red-400 hover:underline">Delete</button></div>
+<div className="grid gap-3 md:grid-cols-2">${ks.map(k=>ALL.find(s=>s.k===k)).filter(Boolean).map(s=>html`<${Song} key=${s.k} s=${s}/>`)}</div></div>`)}</div></section>`}
+
+${view==='dash'&&html`<section className="fade space-y-6"><h2 className="text-3xl font-extrabold grad">Your Mood Dashboard</h2>
+<div className="glass p-5"><h3 className="font-bold mb-1">Daily check-in</h3>
+<p className="text-sm mb-4" style=${{color:'var(--mut)'}}>${checked?`Today you felt ${byId(checked.m).n} ${byId(checked.m).e}. Feeling different? Log again.`:'How are you feeling today?'}</p>
+<div className="flex flex-wrap gap-2">${M.map(m=>html`<button key=${m.id} onClick=${()=>pick(m.id)} className="glass !rounded-full px-4 py-2 hover:bg-white/15">${m.e} ${m.n}</button>`)}</div></div>
+<div className="grid gap-4 md:grid-cols-3">
+<div className="glass p-5"><div className="text-3xl font-bold">${hist.length}</div><div className="text-sm" style=${{color:'var(--mut)'}}>mood check-ins</div></div>
+<div className="glass p-5"><div className="text-3xl font-bold">${favs.length}</div><div className="text-sm" style=${{color:'var(--mut)'}}>favorite songs</div></div>
+<div className="glass p-5"><div className="text-3xl font-bold">${hist.length?byId(counts.sort((a,b)=>b.n-a.n)[0].m.id).e+' '+counts[0].m.n:'—'}</div><div className="text-sm" style=${{color:'var(--mut)'}}>top mood</div></div></div>
+<div className="glass p-5"><h3 className="font-bold mb-4">Mood breakdown</h3>${M.map(m=>{const n=hist.filter(h=>h.m===m.id).length;return html`<div key=${m.id} className="flex items-center gap-3 mb-2 text-sm"><span className="w-24">${m.e} ${m.n}</span><div className="flex-1 h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full transition-all duration-700" style=${{width:n/max*100+'%',background:`linear-gradient(90deg,${m.c[0]},${m.c[1]})`}}></div></div><span className="w-6 text-right">${n}</span></div>`})}</div>
+<div className="glass p-5"><div className="flex justify-between mb-3"><h3 className="font-bold">Mood history</h3>${hist.length>0&&html`<button onClick=${()=>setHist([])} className="text-sm text-red-400 hover:underline">Clear</button>`}</div>
+${hist.length?hist.slice(0,10).map((h,i)=>html`<div key=${i} className="flex justify-between py-2 border-b border-white/10 text-sm"><span>${byId(h.m).e} ${byId(h.m).n}</span><span style=${{color:'var(--mut)'}}>${new Date(h.t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</span></div>`):html`<p style=${{color:'var(--mut)'}}>Nothing yet. Pick a mood to start your timeline.</p>`}</div></section>`}
+</main>
+
+${now&&html`<div className="fixed bottom-0 inset-x-0 z-40 p-3" style=${{paddingBottom:'calc(env(safe-area-inset-bottom,0px) + .75rem)'}}>
+<div className="glass max-w-3xl mx-auto p-3 flex items-center gap-3 !bg-black/60">
+<${Cover} m=${byId(now.m)} i=${now.i} size=${48}/>
+<div className="min-w-0 flex-1"><div className="font-semibold truncate">${now.t}</div><div className="text-xs truncate" style=${{color:'var(--mut)'}}>${now.ar}</div>
+<div className="h-1 mt-2 rounded bg-white/15"><div className="h-full rounded" style=${{width:prog+'%',background:'linear-gradient(90deg,#8b5cf6,#e879f9)'}}></div></div></div>
+${playing&&html`<div className="eq h-4 flex items-end"><span></span><span></span><span></span></div>`}
+<button aria-label="Play or pause" onClick=${()=>setPlaying(!playing)} className="btn !p-0 w-10 h-10">${playing?'❚❚':'▶'}</button>
+<button aria-label="Next" onClick=${()=>{const l=byId(now.m).s;play(l[(now.i+1)%l.length])}} className="text-xl px-1">⏭</button></div></div>`}
+</div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
